@@ -212,7 +212,7 @@ export function OverviewPage({data}:{data:CompanyDataset}){
           <div className="executive-group-head"><span>Marketing acquisition cohort</span><small>{hasAcquisitionFilter?"Filtered acquisition scope: "+scopeLabel+" · all-time company ledger remains separate":"Acquired people in the selected period and their later outcomes"}</small></div>
           <div className="executive-group-metrics">
             <SummaryMetric label="Covered paid-source spend" value={formatCurrency(analytics.economics.coveredSpend)} note={analytics.economics.missingCostSources.length?"Partial cost coverage":"Bank/synced paid-source cost"} onClick={()=>setDrilldown({title:"Acquisition spend evidence",subtitle:scopeLabel,initialKind:"spend",spendRows})}/>
-            <SummaryMetric label="Known paid acquired" value={formatNumber(analytics.cohort.knownPaidAcquired)} note={formatNumber(analytics.cohort.paidCrmTracked)+" CRM-tracked · "+formatNumber(analytics.cohort.paidSupplierOnly)+" supplier-only paid leads"} onClick={()=>openMilestone("acquired")}/>
+            <SummaryMetric label="Known paid acquisitions" value={formatNumber(analytics.cohort.knownPaidAcquired)} note={formatNumber(analytics.cohort.paidCrmTracked)+" CRM-tracked · "+formatNumber(analytics.cohort.paidSupplierOnly)+" supplier-only paid leads"} onClick={()=>openMilestone("acquired")}/>
             <SummaryMetric label="Company won clients" value={formatNumber(analytics.commercialLedger.wonClientCount)} note="Canonical ROBAWS truth · project/invoice evidence" onClick={()=>setDrilldown({title:"Company won clients",subtitle:"ROBAWS project or invoice evidence",initialKind:"clients",clients:analytics.commercialLedger.clients})}/>
             {hasAcquisitionFilter&&<SummaryMetric label="Selected-scope won clients" value={formatNumber(analytics.economics.wonCustomers)} note={scopeLabel+" · subset of company won clients"} onClick={()=>setDrilldown({title:"Selected-scope won clients",subtitle:scopeLabel,initialKind:"clients",clients:wonClients})}/>}
             <SummaryMetric label={hasAcquisitionFilter?"Selected-scope source-known won":"Source-known won clients"} value={formatNumber(analytics.economics.sourceAttributedCustomers)} note={hasAcquisitionFilter?"Known source inside "+scopeLabel:"Company won clients with a known acquisition source"} onClick={()=>setDrilldown({title:"Source-known won clients",subtitle:scopeLabel,initialKind:"clients",clients:sourceAttributedWonClients})}/>
@@ -273,7 +273,8 @@ export function OverviewPage({data}:{data:CompanyDataset}){
       <Card className="p-5">
         <SectionHeader title="Acquisition truth" description="Won status, source attribution and acquisition-month attribution are separate facts. Missing a source or month never makes a real ROBAWS client disappear."/>
         <div className="acquisition-flow">
-          <FlowStep label="All-source acquired" value={formatNumber(analytics.cohort.knownAcquired)} note={formatNumber(analytics.cohort.unique)+" deduped CRM people · "+formatNumber(analytics.cohort.supplierOnly)+" supplier-only"}/>
+          <FlowStep label="CRM leads in scope" value={formatNumber(analytics.cohort.unique)} note="Deduplicated CRM people in the selected period and filters"/>
+          <FlowStep label="Known acquisitions in scope" value={formatNumber(analytics.cohort.knownAcquired)} note={formatNumber(analytics.cohort.unique)+" deduped CRM people · "+formatNumber(analytics.cohort.supplierOnly)+" supplier-only"}/>
           <ArrowRight size={16}/>
           <FlowStep label="Company won clients" value={formatNumber(analytics.commercialLedger.wonClientCount)} note="single client truth · project/invoice evidence"/>
           <ArrowRight size={16}/>
@@ -416,9 +417,9 @@ export function OverviewPage({data}:{data:CompanyDataset}){
             :{label:"Stage evidence",state:"Needs review" as const,detail:"Non-sequential CRM evidence: later stages exist without every earlier stage recorded."},
         ]}/>
         <TrustPanel title="Commercial / ROBAWS" icon={<Database size={16}/>} items={[
-          trustFromCoverage("Invoice detail coverage",analytics.coverage.invoiceCoverage,String(analytics.coverage.loadedInvoices)+" / "+String(analytics.coverage.expectedInvoices)+" invoice rows loaded. Missing detail affects invoice drilldowns and reconciliation."),
-          trustFromCoverage("Project detail coverage",analytics.coverage.projectCoverage,String(analytics.coverage.loadedProjects)+" / "+String(analytics.coverage.expectedProjects)+" project rows loaded."),
-          {label:"Project value reconciliation",state:(analytics.coverage.projectValueGap<=0.01?"Complete":"Needs review") as "Complete"|"Needs review",detail:"Detailed project rows "+formatCurrency(analytics.coverage.loadedProjectValue)+" vs client aggregate "+formatCurrency(analytics.coverage.clientAggregateProjectValue)+" · gap "+formatCurrency(analytics.coverage.projectValueGap)+". Detailed rows drive won-value attribution."},
+          commercialDetailTrust("Invoice",analytics.coverage.loadedInvoices,analytics.coverage.expectedInvoices),
+          commercialDetailTrust("Project",analytics.coverage.loadedProjects,analytics.coverage.expectedProjects),
+          {label:"Project value reconciliation",state:(analytics.coverage.projectValueGap>0.01?"Needs review":analytics.coverage.loadedProjects>0?"Complete":"Missing") as TrustState,detail:analytics.coverage.loadedProjects===0&&analytics.coverage.expectedProjects===0?"No project records available to reconcile.":"Detailed project rows "+formatCurrency(analytics.coverage.loadedProjectValue)+" vs client aggregate "+formatCurrency(analytics.coverage.clientAggregateProjectValue)+" · gap "+formatCurrency(analytics.coverage.projectValueGap)+". Detailed rows drive won-value attribution."},
           {label:"Payment timing",state:"Partial" as const,detail:"paid_total exists, but payment_date/payment_amount do not. Paid values cannot be labelled cash collected by date."},
         ]}/>
         <TrustPanel title="Attribution" icon={<ShieldCheck size={16}/>} items={[
@@ -500,6 +501,13 @@ function TrustPanel({title,icon,items}:{title:string;icon:ReactNode;items:Array<
 
 function trustFromCoverage(label:string,value:number,detail:string){
   const state:TrustState=value>=100?"Complete":value>0?"Partial":"Missing";
+  return{label,state,detail};
+}
+function commercialDetailTrust(kind:string,loaded:number,expected:number){
+  const label=kind+" detail coverage";
+  if(loaded===0&&expected===0)return{label,state:"Missing" as const,detail:"No "+kind.toLowerCase()+" records available to reconcile."};
+  const state:TrustState=loaded>expected?"Needs review":loaded===expected?"Complete":loaded>0?"Partial":"Missing";
+  const detail=loaded+" detail rows loaded · "+expected+" rows reported by won-client aggregates.";
   return{label,state,detail};
 }
 function trustCount(label:string,value:number,detail:string){
