@@ -42,6 +42,11 @@ export function formatNumber(value: number | null) {
   return new Intl.NumberFormat("nl-BE", { maximumFractionDigits: 1 }).format(value);
 }
 
+export function formatPaidSourceCac(value: number | null, hasCoveredSpend: boolean) {
+  if (value !== null) return formatCurrency(value);
+  return hasCoveredSpend ? "No attributed wins" : "Cost missing";
+}
+
 export function formatPercent(value: number | null) {
   if (value === null || !Number.isFinite(value)) return "—";
   return `${value.toLocaleString("nl-BE", { maximumFractionDigits: 1 })}%`;

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AlertCircle, Check, ChevronDown, Search, ShieldCheck } from "lucide-react";
 import type { CampaignMetric, CompanyDataset } from "@/lib/data/types";
-import { calculateKpis, formatCurrency, formatNumber, formatPercent, percentage, safeDivide } from "@/lib/metrics/kpis";
+import { calculateKpis, formatCurrency, formatNumber, formatPaidSourceCac, formatPercent, percentage, safeDivide } from "@/lib/metrics/kpis";
 import { buildJourneyRows, campaignPipelineRows, locationPipelineRows, servicePipelineRows, sourcePipelineRows } from "@/lib/metrics/client-funnel";
 import { buildOverviewAnalytics, normalizeAcquisitionSource, PAID_ACQUISITION_SOURCES } from "@/lib/metrics/business-overview";
 import { ComparisonBars, TrendChart } from "./charts";
@@ -34,7 +34,7 @@ export function AcquisitionPage({ data }: { data: CompanyDataset }) {
       <KpiCard label="Not relevant" value={formatNumber(notRelevant)} meta={`${formatPercent(percentage(notRelevant,paidJourneyRows.length))} of paid-source CRM people`}/>
       <KpiCard label="Visited" value={formatNumber(visits)} meta={`${formatPercent(percentage(visits,paidJourneyRows.length))} of CRM-tracked paid-source people`}/>
       <KpiCard label="Paid-source won clients" value={formatNumber(won)} meta="ROBAWS project/invoice evidence · known paid source"/>
-      <KpiCard label="Paid-source CAC" value={formatCurrency(analytics.economics.cac)} meta="Covered spend / paid-source won clients"/>
+      <KpiCard label="Paid-source CAC" value={formatPaidSourceCac(analytics.economics.cac, analytics.economics.coveredSources.length > 0)} meta="Covered spend / paid-source won clients"/>
       <KpiCard label="Platform leads" value={formatNumber(platform)} meta="Directional ad-platform count"/>
       <KpiCard label="Paid value" value={formatCurrency(paidValue,true)} meta={analytics.economics.cohortCashRoas===null?"—":`${formatNumber(analytics.economics.cohortCashRoas)}× paid-value ROAS`}/> 
     </div>
@@ -51,7 +51,7 @@ export function AcquisitionPage({ data }: { data: CompanyDataset }) {
       <SectionHeader title="Paid acquisition source detail" description="One source-economic view: verified source spend, source lead evidence, all source-known won clients, detailed project value and paid value. Acquisition-month coverage is shown only as coverage."/>
       <div className="table-scroll"><table>
         <thead><tr><th>Source</th><th>Spend</th><th>Known leads</th><th>CRM tracked</th><th>Qualified</th><th>Visits</th><th>Offers sent</th><th>Won clients</th><th>Month coverage</th><th>Project value excl. VAT</th><th>Paid value</th><th>CPL</th><th>Cost / visit</th><th>Cost / offer</th><th>CAC</th><th>Paid ROAS</th></tr></thead>
-        <tbody>{paidSourceRows.map(row=>{const sourceCac=row.spend===null?null:safeDivide(row.spend,row.wonClients);const sourceRoas=row.spend?row.sourcePaidValue/row.spend:null;return <tr key={row.source}><td className="font-semibold">{row.source}</td><td>{row.spend===null?"Cost missing":formatCurrency(row.spend)}</td><td>{row.deliveredLeads===null&&row.leads===0&&row.wonClients>0?<StatusPill tone="warn">Lead count missing</StatusPill>:formatNumber(row.deliveredLeads??(row.leads+row.supplierOnlyLeads))}</td><td>{formatNumber(row.leads)}{row.supplierOnlyLeads>0&&<small className="block text-[var(--muted)]">+{row.supplierOnlyLeads} supplier-only</small>}</td><td>{row.qualified}</td><td>{row.visits}</td><td>{row.offers}</td><td>{row.wonClients}</td><td>{row.datedCohortClients}/{row.wonClients}{row.undatedClients>0&&<small className="block text-amber-700">{row.undatedClients} month unresolved</small>}</td><td>{formatCurrency(row.sourceProjectValueExclVat)}</td><td className="font-semibold">{formatCurrency(row.sourcePaidValue)}</td><td>{formatCurrency(row.cpl)}</td><td>{formatCurrency(row.costVisit)}</td><td>{formatCurrency(row.costOffer)}</td><td>{formatCurrency(sourceCac)}</td><td>{sourceRoas===null?"—":`${formatNumber(sourceRoas)}×`}</td></tr>})}</tbody>
+        <tbody>{paidSourceRows.map(row=>{const sourceCac=row.spend===null?null:safeDivide(row.spend,row.wonClients);const sourceRoas=row.spend?row.sourcePaidValue/row.spend:null;return <tr key={row.source}><td className="font-semibold">{row.source}</td><td>{row.spend===null?"Cost missing":formatCurrency(row.spend)}</td><td>{row.deliveredLeads===null&&row.leads===0&&row.wonClients>0?<StatusPill tone="warn">Lead count missing</StatusPill>:formatNumber(row.deliveredLeads??(row.leads+row.supplierOnlyLeads))}</td><td>{formatNumber(row.leads)}{row.supplierOnlyLeads>0&&<small className="block text-[var(--muted)]">+{row.supplierOnlyLeads} supplier-only</small>}</td><td>{row.qualified}</td><td>{row.visits}</td><td>{row.offers}</td><td>{row.wonClients}</td><td>{row.datedCohortClients}/{row.wonClients}{row.undatedClients>0&&<small className="block text-amber-700">{row.undatedClients} month unresolved</small>}</td><td>{formatCurrency(row.sourceProjectValueExclVat)}</td><td className="font-semibold">{formatCurrency(row.sourcePaidValue)}</td><td>{formatCurrency(row.cpl)}</td><td>{formatCurrency(row.costVisit)}</td><td>{formatCurrency(row.costOffer)}</td><td>{formatPaidSourceCac(sourceCac, row.spend !== null)}</td><td>{sourceRoas===null?"—":`${formatNumber(sourceRoas)}×`}</td></tr>})}</tbody>
       </table></div>
     </Card>
 
